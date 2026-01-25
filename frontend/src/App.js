@@ -1,4 +1,3 @@
-// frontend/src/App.js
 import React, { useState, useEffect } from 'react';
 import './App.css';
 
@@ -15,40 +14,44 @@ function App() {
   }, []);
 
   // 2. Add a new task
-  const addTask = async () => {
-    if (!input) return;
-
-    try {
-      const res = await fetch('http://localhost:5000/tasks', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: input })
-      });
-      
-      const newTask = await res.json();
-      setTasks([...tasks, newTask]); // Update UI
-      setInput(''); // Clear input
-    } catch (err) {
-      console.error("Error adding task:", err);
-    }
-  };
+const addTask = async () => {
+  if (!input) return;
+  const res = await fetch('http://localhost:5000/tasks', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text: input })
+  });
+  const newTask = await res.json();
+  setTasks([...tasks, newTask]);
+  setInput('');
+};
 
   // 3. Delete a task
-  const deleteTask = async (id) => {
-    try {
-      await fetch(`http://localhost:5000/tasks/${id}`, {
-        method: 'DELETE'
-      });
-      setTasks(tasks.filter(task => task.id !== id));
-    } catch (err) {
-      console.error("Error deleting task:", err);
-    }
-  };
+const deleteTask = async (id) => {
+  console.log("Deleting ID:", id);
+  await fetch(`http://localhost:5000/tasks/${id}`, {
+    method: 'DELETE'
+  });
+  setTasks(tasks.filter(task => task._id !== id));
+};
+
+const toggleTask = async (id, currentStatus) => {
+  const res = await fetch(`http://localhost:5000/tasks/${id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ completed: !currentStatus }) 
+  });
+
+  const updatedTask = await res.json();
+  setTasks(tasks.map(task => 
+    task._id === id ? updatedTask : task
+  ));
+};
 
   return (
     <div className="App">
       <header className="app-header">
-        <h1>🚀 Task Manager</h1>
+        <h1>Task Manager</h1>
       </header>
       
       <div className="input-group">
@@ -63,9 +66,14 @@ function App() {
 
       <ul className="task-list">
         {tasks.map(task => (
-          <li key={task.id} className="task-item">
-            <span>{task.text}</span>
-            <button className="delete-btn" onClick={() => deleteTask(task.id)}>
+          <li key={task._id} className={`task-item ${task.completed ? 'completed' : ''}`}>
+            <span 
+              onClick={() => toggleTask(task._id, task.completed)}
+              style={{ textDecoration: task.completed ? 'line-through' : 'none', cursor: 'pointer' }}
+            >
+              {task.text}
+            </span>
+            <button className="delete-btn" onClick={() => deleteTask(task._id)}>
               Delete
             </button>
           </li>
